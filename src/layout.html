@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><!-- NOTICES --><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Turbo Tails • Kart Racing</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='27' font-size='26'>🏁</text></svg>">
+<style>STYLE</style></head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 22v-3q0-6 10-6t10 6v3z"/></symbol>
+<symbol id="people" viewBox="0 0 28 24"><circle cx="10" cy="7" r="5"/><path d="M0 22v-3q0-6 10-6t10 6v3zM16 3a5 5 0 1 1 0 8q2.5-4 0-8m3 10q8 0 8 6v3h-5v-3q0-4-3-6"/></symbol>
+<symbol id="pad" viewBox="0 0 28 24"><path fill-rule="evenodd" d="M8 4h12c4 0 5 4 6 8l1 5c1 6-4 6-7 2l-2-2h-8l-2 2c-3 4-8 4-7-2l1-5q1-8 6-8M7 8v2H5v2h2v2h2v-2h2v-2H9V8zm11 3a1.5 1.5 0 1 0 .1 0zm4-3a1.5 1.5 0 1 0 .1 0z"/></symbol>
+<symbol id="next" viewBox="0 0 28 24"><path d="M1 2h7l8 10-8 10H1l8-10zm11 0h7l8 10-8 10h-7l8-10z"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M16 8q3 4 0 8m3-11q6 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path stroke="currentColor" stroke-width="2" d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.5" fill="none" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="restore" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.5" fill="none" d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M2 1h2v22H2zm4 1h16v13H6zm0 4h4V2H6zm8 0h4V2h-4zm-4 4h4V6h-4zm8 0h4V6h-4zM6 14h4v-4H6zm8 0h4v-4h-4z" fill-rule="evenodd"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+</defs></svg>
+<div id="race" hidden><div id="hud"></div></div>
+<main id="home">
+<div class="stack">
+<h1 aria-label="Turbo Tails">
+<svg viewBox="0 0 530 285" role="img" aria-label="Turbo Tails">
+<defs>
+<linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fff"/><stop offset=".59" stop-color="#d4e5ff"/><stop offset="1" stop-color="#a8c6f2"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff270"/><stop offset=".52" stop-color="#ffce07"/><stop offset=".53" stop-color="#ffae00"/><stop offset="1" stop-color="#ff7400"/></linearGradient>
+<pattern id="check" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#121936"/><path fill="white" d="M0 0h18v18H0zm18 18h18v18H18z"/></pattern>
+<path id="turbo" fill-rule="evenodd" d="M30 0H121V29H93V105H58V29H30Z M126 0H160V76H183V0H217V88L200 105H142L126 89Z M224 0H300L316 16V56L301 70L319 105H281L266 72H258V105H224Z M258 26V47H282V26Z M324 0H399L415 15V43L405 52L416 62V90L400 105H324Z M357 24V42H382V24Z M357 63V81H382V63Z M441 0H500L517 17V88L500 105H441L423 87V18Z M458 28V77H482V28Z"/>
+<path id="tails" fill-rule="evenodd" d="M47 0H145V31H114V112H76V31H47Z M117 112L150 0H207L239 112H200L195 92H160L155 112Z M166 66H189L178 22Z M243 0H281V112H243Z M290 0H328V82H378V112H290Z M401 0H469L484 15V35H448V26H421V42H469L484 56V96L468 112H399L384 97V76H421V85H447V69H400L384 54V16Z"/>
+</defs>
+<g transform="translate(15 31) rotate(-5 250 110) skewX(-13)" stroke-linejoin="round">
+<path fill="#f33b21" stroke="#101c38" stroke-width="8" d="M8 48H98L90 99H73L70 85H28L20 72H68V64H15Z M0 133H102V210H78L75 191H40L31 176H74V170H23L14 156H69V150H8Z"/>
+<path fill="url(#check)" stroke="#0a1630" stroke-width="9" d="M454 113L552 98L519 203L452 225Z"/>
+<g stroke="#0b1632" stroke-width="19"><use href="#turbo" y="11"/><use href="#tails" y="125"/><use href="#turbo"/><use href="#tails" y="112"/></g>
+<g stroke="#0b1632" stroke-width="7" paint-order="stroke"><use href="#turbo" y="6" fill="#617bc0"/><use href="#tails" y="118" fill="#dc340b"/></g>
+<use href="#turbo" fill="url(#silver)"/><use href="#tails" y="112" fill="url(#gold)"/>
+</g></svg>
+</h1>
+<nav id="menu"></nav>
+</div>
+<footer><div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Select</span></div>
+<button id="course"><svg><use href="#flag"/></svg><span></span><b>›</b></button></footer>
+</main>
+<div id="tools"><button id="pauseBtn" hidden aria-label="Pause"></button><button id="audio" aria-label="Mute"></button><button id="fullscreen" aria-label="Full screen"></button></div>
+<div id="shade" hidden><section id="modal" role="dialog" aria-modal="true"></section></div>
+<script>SCRIPT</script>
+</body></html>

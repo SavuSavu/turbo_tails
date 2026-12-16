@@ -1,0 +1,17 @@
+{
+  "name": "turbo-tails",
+  "version": "1.0.0",
+  "description": "Turbo Tails, a self-contained split-screen arcade kart racer",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  },
+  "type": "module"
+}
