@@ -2,9 +2,21 @@
 
 **[Play Turbo Tails in your browser](https://savusavu.github.io/turbo_tails/)**
 
-Use a desktop browser with WebGL 2. For offline play, download [index.html](https://github.com/SavuSavu/turbo_tails/raw/refs/heads/main/index.html) and open it locally. The game includes all artwork, fonts and code in one file.
+Use a phone, tablet, or desktop browser with WebGL 2. For offline play, download [index.html](https://github.com/SavuSavu/turbo_tails/raw/refs/heads/main/index.html) and open it locally. The game includes all artwork, fonts and code in one file.
 
 Choose the circuit with the flag button at the bottom right or the left and right arrow keys. Select **Single Player** for seven computer opponents or **Split Screen** for a local two-player race with six computer opponents.
+
+## Phone controls
+
+Start a race to use touch steering. Hold the left or right arrow and slide between them to change direction. Auto-acceleration is on by default. Hold **Brake** to slow down or reverse, hold **Drift** while turning, and tap the item above the pedals to use it.
+
+For gyro steering, open **Touch / Tilt** on the title screen or **Pause → Steering** during a race. Hold the phone in your normal playing position, tap **Tilt**, and allow motion access if prompted. Turn the phone like a steering wheel. Tap **Recenter** to set a new straight-ahead position. Open the HTTPS game link for tilt. Touch steering stays available if the browser cannot provide motion readings.
+
+Turn off **Auto-accelerate** in the same menu to use a manual **Gas** button. This preference is saved on your device.
+
+In split-screen, each player gets separate touch buttons. Tilt steers P1 only. A connected gamepad replaces the touch controls for its assigned racer. Landscape gives both players more space.
+
+## Keyboard and controller
 
 | Action | Player 1 | Player 2 | Standard gamepad |
 | --- | --- | --- | --- |

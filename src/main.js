@@ -2,6 +2,7 @@ import { tracks, names, paint, circuit, start, step } from './sim.js';
 import { keys, pads, ControllerSlots, poll } from './input.js';
 import { items, itemOrder } from './powerups.js';
 import { unlock, sound, engine, mute } from './audio.js';
+import { TiltSteering, TouchInput, attachPad } from './mobile.js';
 import { createWorld, createRenderer } from './world.js';
 const $ = (s) => document.querySelector(s),
   home = $('#home'),
@@ -39,6 +40,104 @@ let index = Math.abs(Math.trunc(get('track'))) % tracks.length,
   renderer,
   views = [];
 const controllers = new ControllerSlots();
+const touch = new TouchInput(),
+  tilt = new TiltSteering(window);
+const mobileMedia = matchMedia(
+  '(pointer:coarse), (max-width:700px), (max-width:1060px) and (max-height:500px)',
+);
+let phone = false,
+  autoGas = !get('manualGas');
+const keyboardSeats = new Set();
+const hasPad = (i) => controllers.players[i] || (num === 1 && controllers.players[1]);
+const usePhone = (i) => phone && !hasPad(i) && !keyboardSeats.has(i);
+function resetInput() {
+  keys.clear();
+  touch.clear();
+  for (const view of views) view.pad.refresh();
+}
+function syncPhone() {
+  phone = mobileMedia.matches || navigator.maxTouchPoints > 0;
+  document.body.classList.toggle('phone', phone);
+  document.body.classList.toggle('autoGas', autoGas);
+  $('#steering').hidden = !phone;
+  if (!phone && (tilt.enabled || tilt.waiting)) tilt.stop();
+  resetInput();
+  phoneLabel();
+}
+function phoneLabel() {
+  update($('#steering'), tilt.enabled ? icon('tilt') + 'Tilt' : icon('touch') + 'Touch / Tilt');
+}
+function phoneSettings(back) {
+  mode = 'phone';
+  const done = () => {
+    if (tilt.waiting) tilt.stop();
+    phoneLabel();
+    back();
+  };
+  panel(
+    'Steering',
+    `
+    <div class="scheme">
+      <button id="chooseTouch">${icon('touch')} Touch</button>
+      <button id="chooseTilt">${icon('tilt')} Tilt</button>
+    </div>
+    <p id="motionHint" role="status"></p>
+    <div id="calibration" hidden>
+      <div class="meter"><i></i></div>
+      <button id="center">Recenter</button>
+    </div>
+    <label class="auto"><input type="checkbox" id="gasCheck" ${autoGas ? 'checked' : ''}>Auto-accelerate</label>
+    <p id="gasHint"></p>`,
+    [['Done', done]],
+    done,
+  );
+  $('#chooseTilt').onclick = () => {
+    if (!tilt.waiting && !tilt.enabled) tilt.start();
+    refreshSettings();
+  };
+  $('#chooseTouch').onclick = () => {
+    tilt.stop();
+    refreshSettings();
+  };
+  $('#center').onclick = () => tilt.recenter();
+  $('#gasCheck').onchange = (e) => {
+    autoGas = e.target.checked;
+    save('manualGas', autoGas ? 0 : 1);
+    document.body.classList.toggle('autoGas', autoGas);
+    refreshSettings();
+  };
+  refreshSettings();
+}
+function refreshSettings() {
+  const active = tilt.enabled || tilt.waiting;
+  if ($('#chooseTilt').getAttribute('aria-pressed') !== String(active)) {
+    $('#chooseTouch').setAttribute('aria-pressed', String(!active));
+    $('#chooseTilt').setAttribute('aria-pressed', String(active));
+  }
+  buttons[0].disabled = tilt.waiting;
+  $('#calibration').hidden = !tilt.enabled;
+  update(
+    $('#motionHint'),
+    tilt.message ||
+      (tilt.waiting
+        ? 'Hold your phone in your normal playing position…'
+        : tilt.enabled
+          ? 'Tilt left or right to steer. Hold straight and tap Recenter to reset. In split-screen, tilt controls P1.'
+          : 'Hold the arrows to steer. For gyro steering, hold your phone straight and tap Tilt.'),
+  );
+  $('.meter i').style.left = 50 + tilt.steer * 47 + '%';
+  update(
+    $('#gasHint'),
+    autoGas
+      ? 'Your kart accelerates automatically. Hold Brake to slow down or reverse.'
+      : 'Hold Gas to accelerate. Hold Brake to slow down or reverse.',
+  );
+}
+const steeringOption = ['Steering', () => phoneSettings(pauseFromControls)];
+$('#steering').onclick = () => phoneSettings(menu);
+mobileMedia.addEventListener('change', syncPhone);
+syncPhone();
+
 function select(i, beep = true) {
   if (!buttons.length) return;
   const next = (i + buttons.length) % buttons.length;
@@ -75,7 +174,7 @@ function menu() {
   world?.dispose();
   world = null;
   game = null;
-  keys.clear();
+  resetInput();
   engine(null);
   $('#course span').textContent = tracks[index].name;
   const nav = $('#menu');
@@ -124,16 +223,19 @@ function controls(back) {
   ];
   panel(
     'Controls',
-    rows
-      .map(
-        (r, i) =>
-          '<div class="row ' +
-          (i ? '' : 'head') +
-          '">' +
-          r.map((v) => '<span>' + v + '</span>').join('') +
-          '</div>',
-      )
-      .join('') +
+    (phone
+      ? '<p>Use the arrows or tilt to steer. Hold Drift through a turn, then release for a boost. Tap a collected item to use it.</p>'
+      : '') +
+      rows
+        .map(
+          (r, i) =>
+            '<div class="row ' +
+            (i ? '' : 'head') +
+            '">' +
+            r.map((v) => '<span>' + v + '</span>').join('') +
+            '</div>',
+        )
+        .join('') +
       '<div class="guide">' +
       itemOrder
         .map(
@@ -143,7 +245,10 @@ function controls(back) {
         .join('') +
       '</div>' +
       '<p>Drive through a token to store one item. Orange arrows boost you instantly. Hold drift through a turn, then release for a boost.</p><p>When money falls, dodge the cat or use a shield. Solo racers can use either set of keys.</p>',
-    [['Back', back]],
+    [
+      ...(phone ? [['Steering settings', () => phoneSettings(() => controls(back))]] : []),
+      ['Back', back],
+    ],
     back,
   );
 }
@@ -152,7 +257,9 @@ function split() {
   num = 2;
   panel(
     'Split Screen',
-    '<div class="row head"><span>Racer</span><span>Drive</span><span>Drift</span><span>Use item</span></div><div class="row"><span class="red">P1 • Finn</span><span>WASD</span><span>L Shift</span><span>Space</span></div><div class="row"><span class="blue">P2 • Bandit</span><span>Arrows</span><span>R Shift</span><span>Enter</span></div>' +
+    (phone
+      ? '<p>For more room, hold the phone sideways.</p>'
+      : '<div class="row head"><span>Racer</span><span>Drive</span><span>Drift</span><span>Use item</span></div><div class="row"><span class="red">P1 • Finn</span><span>WASD</span><span>L Shift</span><span>Space</span></div><div class="row"><span class="blue">P2 • Bandit</span><span>Arrows</span><span>R Shift</span><span>Enter</span></div>') +
       devicePanel,
     [['Start Race', () => launch(2)], swapOption, ['Controls', () => controls(split)]],
     menu,
@@ -177,7 +284,16 @@ function showDevices() {
   const badges = $('#devices').children;
   controllers.players.forEach((pad, i) => {
     const badge = badges[i];
-    update(badge.querySelector('span'), pad ? 'Gamepad ' + (pad.index + 1) : 'Keyboard');
+    update(
+      badge.querySelector('span'),
+      pad
+        ? 'Gamepad ' + (pad.index + 1)
+        : phone
+          ? i === 0 && tilt.enabled
+            ? 'Tilt'
+            : 'Touch'
+          : 'Keyboard',
+    );
     const active =
       pad && (pad.buttons.some((b) => b.pressed || b.value > 0.2) || Math.abs(pad.axes[0]) > 0.25);
     badge.classList.toggle('receiving', !!active);
@@ -186,9 +302,11 @@ function showDevices() {
     $('#padHint'),
     count === 2
       ? 'Both controllers are ready. Squeeze a trigger to check your player.'
-      : count === 1
-        ? 'Press a trigger on a second controller to join, or use the keyboard.'
-        : 'Share a keyboard or press a trigger on each controller to join.',
+      : phone
+        ? 'Each player has separate controls. Tilt steers P1 when enabled. Connect gamepads to use them instead.'
+        : count === 1
+          ? 'Press a trigger on a second controller to join, or use the keyboard.'
+          : 'Share a keyboard or press a trigger on each controller to join.',
   );
   buttons[1].hidden = !count;
   update(buttons[1], count === 2 ? 'Swap Controllers' : 'Switch Controller');
@@ -242,7 +360,8 @@ function launch(count) {
   num = count;
   mode = 'running';
   cancel = null;
-  keys.clear();
+  resetInput();
+  keyboardSeats.clear();
   shade.hidden = true;
   home.hidden = true;
   race.hidden = false;
@@ -290,6 +409,8 @@ function launch(count) {
       xy,
       w,
       h,
+      pad: attachPad(el, c.i, touch),
+      el,
       stat: el.children[0],
       item: el.children[1],
       speed: el.children[2],
@@ -303,7 +424,7 @@ function launch(count) {
 function pause() {
   if (mode !== 'running') return;
   mode = 'paused';
-  keys.clear();
+  resetInput();
   engine(null);
   panel(
     'Paused',
@@ -316,6 +437,7 @@ function pause() {
     [
       ['Resume', resume],
       ...(num === 2 ? [swapOption] : []),
+      ...(phone ? [steeringOption] : []),
       ['Restart Race', () => launch(num)],
       ['Controls', () => controls(pauseFromControls)],
       ['Main Menu', menu],
@@ -332,11 +454,12 @@ function resume() {
   shade.hidden = true;
   mode = 'running';
   cancel = null;
-  keys.clear();
+  resetInput();
   last = performance.now();
 }
 function results() {
   mode = 'results';
+  resetInput();
   engine(null);
   const places = game.cars.slice().sort((a, b) => a.rank - b.rank);
   const winner = places[0];
@@ -389,7 +512,7 @@ function update(el, str) {
 function draw() {
   world.render();
   const t = game.time;
-  for (const { stat, speed, item, msg, alert, c, ctx, path, xy, w, h } of views) {
+  for (const { stat, speed, item, msg, alert, pad, el, c, ctx, path, xy, w, h } of views) {
     const lap = Math.max(1, Math.min(3, 1 + Math.floor(c.s / game.track.length)));
     update(
       stat,
@@ -407,10 +530,21 @@ function draw() {
     );
     update(speed, '<b>' + Math.round(Math.abs(c.v) * 3.6) + '</b> KM/H');
     const info = [];
+    const mobile = usePhone(c.i);
+    el.classList.toggle('driving', mobile);
+    pad.panel.hidden = !mobile || !!c.finish;
+    if (mobile && c.i === 0) pad.indicate(tilt.steer);
+    pad.use.hidden = !c.item;
     if (c.item) {
-      const pad = controllers.players[c.i] || (num === 1 && controllers.players[1]);
-      const key = pad ? 'LB / Y' : c.i ? 'ENTER' : 'SPACE';
-      info.push(`<div class="held">${pickupIcon(c.item)}${items[c.item].label}<kbd>${key}</kbd></div>`);
+      if (mobile) {
+        update(pad.use, pickupIcon(c.item) + '<span>' + items[c.item].label + '</span>');
+        pad.use.style.setProperty('--token', items[c.item].color);
+      } else {
+        const key = hasPad(c.i) ? 'LB / Y' : c.i ? 'ENTER' : 'SPACE';
+        info.push(
+          `<div class="held">${pickupIcon(c.item)}${items[c.item].label}<kbd>${key}</kbd></div>`,
+        );
+      }
     }
     if (c.shield > 0)
       info.push(`<div class="guard">${pickupIcon('shield')}SHIELD ${Math.ceil(c.shield)}s</div>`);
@@ -435,7 +569,9 @@ function draw() {
     alert.classList.toggle('hit', c.spin > 0 || c.incoming);
     const reason =
       c.spinCause === 'banana' ? 'SLIPPED!' : c.spinCause === 'rocket' ? 'ROCKET HIT!' : 'SPINOUT!';
-    update(alert, c.spin ? reason : c.incoming ? 'ROCKET INCOMING!' : '← &nbsp; DODGE THE CAT &nbsp; →');
+    const narrow = mobile && num === 2;
+    const catWarning = narrow ? 'DODGE CAT!' : '← &nbsp; DODGE THE CAT &nbsp; →';
+    update(alert, c.spin ? reason : c.incoming ? (narrow ? 'ROCKET!' : 'ROCKET INCOMING!') : catWarning);
     ctx.clearRect(-250, -250, w + 500, h + 500);
     ctx.lineWidth = 23;
     ctx.strokeStyle = '#07152ecd';
@@ -511,6 +647,9 @@ document.addEventListener('keydown', (e) => {
     ].includes(e.code)
   )
     e.preventDefault();
+  if (mode === 'running' && /^(Arrow(Up|Down)|Key[WS])$/.test(e.code)) {
+    keyboardSeats.add(num === 2 && e.code.startsWith('Arrow') ? 1 : 0);
+  }
   if (!e.repeat) action(e.code);
 });
 document.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -521,7 +660,18 @@ window.addEventListener('blur', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
-document.addEventListener('pointerdown', unlock);
+document.addEventListener('pointerdown', (e) => {
+  unlock();
+  if (e.pointerType === 'touch' && mode === 'running') {
+    const seat = views.findIndex(({ el }) => {
+      const r = el.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+    });
+    keyboardSeats.delete(seat);
+  }
+});
+window.addEventListener('orientationchange', resetInput);
+window.screen.orientation?.addEventListener?.('change', resetInput);
 $('#course').onclick = trackList;
 $('#pauseBtn').innerHTML = icon('pause');
 $('#pauseBtn').onclick = pause;
@@ -556,6 +706,7 @@ function loop(now) {
   const list = pads();
   controllers.sync(list);
   poll(list, action, mode === 'split' || mode === 'paused');
+  if (mode === 'phone') refreshSettings();
   if (mode === 'split' || (mode === 'paused' && num === 2)) showDevices();
   if (mode === 'menu') {
     const hints = $('.hints');
@@ -569,6 +720,11 @@ function loop(now) {
   if (mode === 'running') {
     remainder += Math.max(0, Math.min((now - last) / 1000, 0.15));
     const inputs = controllers.inputs(num);
+    if (remainder >= 1 / 120 && phone) {
+      inputs.forEach((input, i) => {
+        if (usePhone(i)) touch.merge(input, i, autoGas, i === 0 ? tilt.steer : 0);
+      });
+    }
     while (remainder >= 1 / 120) {
       step(game, inputs, 1 / 120, sound);
       remainder -= 1 / 120;
